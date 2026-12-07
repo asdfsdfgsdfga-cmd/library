@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>H5 相机 / 相册调用测试</title>
+<style>
+  :root{
+    --bg:#f4f6fa; --card:#ffffff; --ink:#12161d; --sub:#6b7688;
+    --line:#e6eaf2; --brand:#2f6bff; --brand-soft:#eaf0ff;
+    --ok:#12a150; --warn:#c8811a; --err:#d93636;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    padding-bottom:40px;
+  }
+  header{
+    position:sticky;top:0;z-index:10;
+    background:rgba(244,246,250,.92);backdrop-filter:blur(10px);
+    padding:14px 16px 12px;border-bottom:1px solid var(--line);
+  }
+  header h1{margin:0;font-size:17px;letter-spacing:.2px}
+  header p{margin:4px 0 0;font-size:12px;color:var(--sub)}
+  main{padding:14px 12px;max-width:720px;margin:0 auto}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(18,22,29,.03);
+  }
+  .card h2{
+    margin:0 0 10px;font-size:14px;display:flex;align-items:center;gap:8px;
+  }
+  .card h2 .dot{width:6px;height:12px;border-radius:3px;background:var(--brand)}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .kv:last-child{border-bottom:0}
+  .kv .k{color:var(--sub);flex:0 0 auto}
+  .kv .v{text-align:right;word-break:break-all;font-variant-numeric:tabular-nums}
+  .badge{display:inline-block;padding:1px 8px;border-radius:20px;font-size:12px;line-height:20px}
+  .badge.ok{background:#e8f7ef;color:var(--ok)}
+  .badge.warn{background:#fdf3e3;color:var(--warn)}
+  .badge.err{background:#fdeaea;color:var(--err)}
+
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tab{
+    flex:1;text-align:center;padding:8px 0;border-radius:10px;font-size:13px;
+    background:#f0f3f9;color:var(--sub);border:1px solid transparent;cursor:pointer;
+  }
+  .tab.active{background:var(--brand-soft);color:var(--brand);border-color:#c9d8ff;font-weight:600}
+
+  .picker{position:relative;display:block}
+  .picker input[type=file]{
+    position:absolute;inset:0;width:100%;height:100%;opacity:0;
+    font-size:100px;cursor:pointer;
+  }
+  .picker .face{
+    display:flex;align-items:center;gap:12px;
+    padding:14px;border:1px dashed #c7d2e6;border-radius:12px;background:#fafbff;
+  }
+  .picker .face .ico{
+    width:38px;height:38px;border-radius:10px;background:var(--brand-soft);
+    display:flex;align-items:center;justify-content:center;font-size:19px;flex:0 0 auto;
+  }
+  .picker .face .txt{display:flex;flex-direction:column}
+  .picker .face .txt b{font-size:14px;font-weight:600}
+  .picker .face .txt em{font-size:12px;color:var(--sub);font-style:normal}
+
+  .row{display:flex;gap:8px}
+  .row>*{flex:1}
+  .btn{
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+    padding:9px 12px;border-radius:10px;font-size:13px;cursor:pointer;
+  }
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.ghost{background:#f6f8fc;color:var(--sub)}
+  .btn:active{transform:translateY(1px)}
+
+  .previews{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}
+  .thumb{position:relative;border-radius:10px;overflow:hidden;background:#eef1f7;aspect-ratio:1/1}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb span{
+    position:absolute;left:0;right:0;bottom:0;padding:2px 5px;font-size:10px;color:#fff;
+    background:linear-gradient(transparent,rgba(0,0,0,.55));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .fileline{font-size:12px;color:var(--sub);padding:4px 0;border-bottom:1px dashed var(--line)}
+  .fileline:last-child{border-bottom:0}
+  .fileline b{color:var(--ink);font-weight:600}
+
+  #live{width:100%;border-radius:12px;background:#000;aspect-ratio:4/3;display:block}
+
+  #log{
+    max-height:260px;overflow:auto;background:#0f1420;border-radius:12px;padding:10px;
+    font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#cdd6e6;
+    margin:0;white-space:pre-wrap;word-break:break-all;
+  }
+  #log .t{color:#6d7c93}
+  #log .e{color:#ff8d8d}
+  #log .s{color:#7ee0a6}
+  .hint{font-size:12px;color:var(--sub);margin:8px 0 0;line-height:1.7}
+  .hint b{color:var(--ink)}
+  ul.checks{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--sub)}
+  ul.checks li{margin-bottom:6px}
+  code{background:#f0f3f9;padding:1px 5px;border-radius:4px;font-size:12px;color:#33415c}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>H5 相机 / 相册调用测试</h1>
+  <p>用于在 APP 内置 WebView 与实际浏览器中对比验证</p>
+</header>
+
+<main>
+
+  <!-- ===== 环境信息 ===== -->
+  <section class="card">
+    <h2><span class="dot"></span><span>当前环境</span></h2>
+    <div id="env"></div>
+    <div class="hint">同一台手机、同一个页面，<b>系统浏览器能选图、WebView 不能</b>，问题基本都在 APP 侧的文件选择器接管，而不在 H5 本身。</div>
+  </section>
+
+  <!-- ===== 三种调用方式 ===== -->
+  <section class="card">
+    <h2><span class="dot"></span><span>调用测试</span></h2>
+
+    <div class="tabs" id="tabs">
+      <div class="tab active" data-mode="gallery">相册 / 文件</div>
+      <div class="tab" data-mode="camera">后置相机</div>
+      <div class="tab" data-mode="front">前置相机</div>
+    </div>
+
+    <div class="picker" id="pickerWrap">
+      <div class="face">
+        <div class="ico" id="faceIco">🖼️</div>
+        <div class="txt">
+          <b id="faceTitle">选择图片（相册）</b>
+          <em id="faceDesc">accept="image/*"，默认相册与文件管理</em>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="btnMulti">切换多选</button>
+      <button class="btn ghost" id="btnReset">重建控件</button>
+    </div>
+    <div class="hint" id="modeHint">当前属性：<code>accept="image/*"</code></div>
+  </section>
+
+  <!-- ===== 结果 ===== -->
+  <section class="card">
+    <h2><span class="dot"></span><span>选择结果</span>
+      <span class="badge warn" id="resultBadge" style="margin-left:auto">等待选择</span>
+    </h2>
+    <div class="previews" id="previews"></div>
+    <div id="fileList"></div>
+    <div class="hint" id="emptyHint">选完图片后，这里会显示缩略图、文件名、大小与类型。若点了控件没有任何反应，或选完没有回调，日志区会停在上一次操作。</div>
+  </section>
+
+  <!-- ===== getUserMedia ===== -->
+  <section class="card">
+    <h2><span class="dot"></span><span>直接调用摄像头（getUserMedia）</span></h2>
+    <video id="live" playsinline autoplay muted></video>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="btnCam">开启摄像头</button>
+      <button class="btn" id="btnShot" disabled>拍一张</button>
+      <button class="btn ghost" id="btnStop" disabled>关闭</button>
+    </div>
+    <div class="hint">这条路径不走系统文件选择器，WebView 需要 <code>onPermissionRequest</code> 授权；能出画面说明摄像头权限链路是通的，那么「无法上传图片」就只在文件选择器环节。</div>
+  </section>
+
+  <!-- ===== 日志 ===== -->
+  <section class="card">
+    <h2><span class="dot"></span><span>事件日志</span>
+      <button class="btn ghost" id="btnClear" style="margin-left:auto;padding:4px 10px;font-size:12px">清空</button>
+    </h2>
+    <pre id="log"></pre>
+  </section>
+
+  <!-- ===== 排查对照 ===== -->
+  <section class="card">
+    <h2><span class="dot"></span><span>常见故障对照</span></h2>
+    <ul class="checks">
+      <li><b>点了控件完全没反应</b>：WebView 未实现 <code>WebChromeClient.onShowFileChooser</code>（或返回 false），点击被吞掉。</li>
+      <li><b>弹出选择器但选完没回调</b>：未调用 <code>filePathCallback.onReceiveValue(...)</code>，或取消时传了 null 而非 <code>new Uri[0]</code>，导致回调挂起、控件永久失效。</li>
+      <li><b>选了图但页面拿不到文件</b>：只传了 <code>content://</code> 且未授予 URI 读权限（<code>FLAG_GRANT_READ_URI_PERMISSION</code>），或没走 <code>ACTION_GET_CONTENT</code> / Photo Picker。</li>
+      <li><b>相机拍完是空白或 0 字节</b>：<code>capture</code> 依赖系统相机 Activity，WebView 需自行实现拍照分支；Android 11+ 还要 <code>&lt;queries&gt;</code> 声明可见性。</li>
+      <li><b>iOS 微信 / 某些壳只报"无权限"</b>：<code>allowsInlineMediaPlayback</code>、<code>WKUIDelegate</code> 的 <code>runOpenPanelWith</code> 未实现。</li>
+      <li><b>只能选一次，第二次失效</b>：控件被复用了，<code>input</code> 需要 <code>value=''</code> 重置或重建，页面里「重建控件」按钮就是测这个。</li>
+    </ul>
+  </section>
+
+</main>
+
+<script>
+/* ================= 工具 ================= */
+var LOG = document.getElementById('log');
+function log(msg, type){
+  var t = new Date().toTimeString().slice(0,8);
+  var cls = type ? ' class="'+type+'"' : '';
+  var line = '<span class="t">['+t+']</span> <span'+cls+'>'+msg+'</span>';
+  LOG.innerHTML += line + '\n';
+  LOG.scrollTop = LOG.scrollHeight;
+}
+function esc(s){
+  return String(s).replace(/[&<>"]/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+  });
+}
+function size(n){
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n/1024).toFixed(1) + ' KB';
+  return (n/1048576).toFixed(2) + ' MB';
+}
+
+/* ================= 环境信息 ================= */
+(function renderEnv(){
+  var ua = navigator.userAgent;
+  var isWebView = /;\s*wv\)/.test(ua) || /Version\/[\d.]+.*Chrome/.test(ua) || /(iPhone|iPad).*(?!Safari)/.test(ua);
+  var rows = [
+    ['协议', location.protocol],
+    ['安全上下文', window.isSecureContext ? '<span class="badge ok">是</span>' : '<span class="badge warn">否（file:// 或 http）</span>'],
+    ['疑似 WebView', isWebView ? '<span class="badge warn">是</span>' : '<span class="badge ok">否</span>'],
+    ['file 输入支持', ('files' in document.createElement('input')) ? '<span class="badge ok">支持</span>' : '<span class="badge err">不支持</span>'],
+    ['getUserMedia', (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? '<span class="badge ok">支持</span>' : '<span class="badge err">不支持</span>'],
+    ['UA', ua]
+  ];
+  document.getElementById('env').innerHTML = rows.map(function(r){
+    return '<div class="kv"><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>';
+  }).join('');
+
+  if (navigator.permissions && navigator.permissions.query) {
+    ['camera'].forEach(function(name){
+      navigator.permissions.query({name: name}).then(function(p){
+        log('权限 '+name+' = '+p.state, 's');
+        p.onchange = function(){ log('权限变化 '+name+' = '+p.state, 's'); };
+      }).catch(function(){ log('权限查询 '+name+' 不受支持'); });
+    });
+  }
+  log('页面就绪，UA 已记录');
+})();
+
+/* ================= 文件选择控件 ================= */
+var wrap = document.getElementById('pickerWrap');
+var mode = 'gallery';
+var multiple = false;
+var CONFIG = {
+  gallery: {accept:'image/*', capture:null,  ico:'🖼️', title:'选择图片（相册）', desc:'accept="image/*"，默认相册与文件管理'},
+  camera:  {accept:'image/*', capture:'environment', ico:'📷', title:'拍照（后置相机）', desc:'capture="environment"'},
+  front:   {accept:'image/*', capture:'user', ico:'🤳', title:'拍照（前置相机）', desc:'capture="user"'}
+};
+
+function buildInput(){
+  var old = wrap.querySelector('input[type=file]');
+  if (old) old.remove();
+
+  var cfg = CONFIG[mode];
+  var input = document.createElement('input');
+  input.type = 'file';
+  input.accept = cfg.accept;
+  if (cfg.capture) input.setAttribute('capture', cfg.capture);
+  if (multiple) input.multiple = true;
+
+  input.addEventListener('click', function(){ log('点击控件（mode='+mode+'）'); });
+  input.addEventListener('cancel', function(){ log('触发 cancel 事件', 'e'); });
+  input.addEventListener('change', function(e){
+    var files = input.files;
+    log('触发 change，文件数 = ' + (files ? files.length : 0), 's');
+    if (!files || !files.length) {
+      document.getElementById('resultBadge').className = 'badge err';
+      document.getElementById('resultBadge').textContent = '未拿到文件';
+      log('未拿到任何文件：原生侧可能没回传 URI，或选了空值', 'e');
+      return;
+    }
+    showFiles(files);
+  });
+
+  wrap.appendChild(input);
+  document.getElementById('faceIco').textContent = cfg.ico;
+  document.getElementById('faceTitle').textContent = cfg.title + (multiple ? '（多选）' : '');
+  document.getElementById('faceDesc').textContent = cfg.desc;
+  document.getElementById('modeHint').innerHTML = '当前属性：<code>accept="' + cfg.accept + '"' +
+    (cfg.capture ? ' capture="' + cfg.capture + '"' : '') + (multiple ? ' multiple' : '') + '</code>';
+  log('控件已重建 mode=' + mode + (multiple ? ' 多选' : ' 单选'));
+}
+
+function showFiles(files){
+  var badge = document.getElementById('resultBadge');
+  badge.className = 'badge ok';
+  badge.textContent = '已拿到 ' + files.length + ' 个文件';
+
+  var prev = document.getElementById('previews');
+  var list = document.getElementById('fileList');
+  prev.innerHTML = '';
+  list.innerHTML = '';
+  document.getElementById('emptyHint').style.display = 'none';
+
+  Array.prototype.forEach.call(files, function(f, i){
+    var box = document.createElement('div');
+    box.className = 'thumb';
+    var img = document.createElement('img');
+    var url = URL.createObjectURL(f);
+    img.src = url;
+    img.onload = function(){ URL.revokeObjectURL(url); };
+    img.onerror = function(){ log('第'+(i+1)+'个文件无法渲染为图片，可能是非图片 MIME', 'e'); };
+    var cap = document.createElement('span');
+    cap.textContent = f.name || '未命名';
+    box.appendChild(img); box.appendChild(cap);
+    prev.appendChild(box);
+
+    var line = document.createElement('div');
+    line.className = 'fileline';
+    line.innerHTML = '<b>' + esc(f.name || '未命名') + '</b> · ' + size(f.size) + ' · ' + esc(f.type || '空 MIME') +
+      (f.lastModified ? ' · ' + new Date(f.lastModified).toLocaleString() : '');
+    list.appendChild(line);
+
+    log('文件'+(i+1)+': ' + (f.name || '未命名') + ' | ' + size(f.size) + ' | ' + (f.type || '空 MIME'), 's');
+  });
+}
+
+document.getElementById('tabs').addEventListener('click', function(e){
+  var t = e.target.closest('.tab');
+  if (!t) return;
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(x){ x.classList.remove('active'); });
+  t.classList.add('active');
+  mode = t.dataset.mode;
+  buildInput();
+});
+document.getElementById('btnMulti').addEventListener('click', function(){
+  multiple = !multiple;
+  this.textContent = multiple ? '关闭多选' : '切换多选';
+  buildInput();
+});
+document.getElementById('btnReset').addEventListener('click', buildInput);
+document.getElementById('btnClear').addEventListener('click', function(){ LOG.innerHTML = ''; });
+
+buildInput();
+
+/* ================= getUserMedia ================= */
+var stream = null;
+var video = document.getElementById('live');
+var btnCam = document.getElementById('btnCam');
+var btnShot = document.getElementById('btnShot');
+var btnStop = document.getElementById('btnStop');
+
+btnCam.addEventListener('click', function(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    log('getUserMedia 不可用（需 https 或 localhost 安全上下文）', 'e');
+    return;
+  }
+  btnCam.disabled = true;
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false})
+    .then(function(s){
+      stream = s;
+      video.srcObject = s;
+      video.play().catch(function(){});
+      btnShot.disabled = false;
+      btnStop.disabled = false;
+      log('摄像头已开启', 's');
+    })
+    .catch(function(err){
+      btnCam.disabled = false;
+      log('获取摄像头失败：' + err.name + ' / ' + err.message, 'e');
+    });
+});
+
+btnShot.addEventListener('click', function(){
+  if (!stream) return;
+  var c = document.createElement('canvas');
+  c.width = video.videoWidth || 720;
+  c.height = video.videoHeight || 540;
+  c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+  var data = c.toDataURL('image/jpeg', 0.85);
+  log('拍照成功，JPEG base64 长度 = ' + data.length, 's');
+  var box = document.createElement('div');
+  box.className = 'thumb';
+  var img = document.createElement('img');
+  img.src = data;
+  var cap = document.createElement('span');
+  cap.textContent = '摄像头抓帧';
+  box.appendChild(img); box.appendChild(cap);
+  document.getElementById('previews').appendChild(box);
+  document.getElementById('emptyHint').style.display = 'none';
+});
+
+btnStop.addEventListener('click', function(){
+  if (stream) {
+    stream.getTracks().forEach(function(t){ t.stop(); });
+    stream = null;
+    video.srcObject = null;
+  }
+  btnShot.disabled = true;
+  btnStop.disabled = true;
+  btnCam.disabled = false;
+  log('摄像头已关闭');
+});
+</script>
+</body>
+</html>
