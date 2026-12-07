@@ -112,6 +112,8 @@
 
 <main>
 
+  <div id="banner" style="display:none"></div>
+
   <!-- ===== 环境信息 ===== -->
   <section class="card">
     <h2><span class="dot"></span><span>当前环境</span></h2>
@@ -237,6 +239,19 @@ function size(n){
     });
   }
   log('页面就绪，UA 已记录');
+
+  /* ---- file:// 环境提示 ---- */
+  var isFile = location.protocol === 'file:';
+  var banner = document.getElementById('banner');
+  if (isFile) {
+    banner.style.display = 'block';
+    banner.style.cssText = 'display:block;background:#fff6e5;border:1px solid #f0d7a8;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.7;color:#7a5310';
+    banner.innerHTML = '<b>当前用 file:// 直接打开，结论不作数。</b><br>' +
+      '① 相机一定报 <code>NotAllowedError</code>：file:// 没有可授权的来源，浏览器/WebView 一律拒绝 getUserMedia，和你的代码无关。<br>' +
+      '② 相册只验证了"控件能被点开"，测不出 APP 侧的 <code>onShowFileChooser</code> 是否回传 URI。<br>' +
+      '测真问题请改用上面的 https 在线链接，或把文件放进 APP 的 WebView 里打开。';
+    log('环境为 file://，getUserMedia 与权限查询不可信', 'e');
+  }
 })();
 
 /* ================= 文件选择控件 ================= */
@@ -261,7 +276,19 @@ function buildInput(){
   if (multiple) input.multiple = true;
 
   input.addEventListener('click', function(){ log('点击控件（mode='+mode+'）'); });
-  input.addEventListener('cancel', function(){ log('触发 cancel 事件', 'e'); });
+  input.addEventListener('cancel', function(){
+    log('触发 cancel 事件', 'e');
+    var badge = document.getElementById('resultBadge');
+    if (location.protocol === 'file:') {
+      badge.className = 'badge warn';
+      badge.textContent = '已取消';
+      log('selector 确实被唤起过（点击链路通）。若是你自己按的取消，属正常；若是选完图仍报 cancel，说明原生侧回传了空值/取消结果', 'e');
+    } else {
+      badge.className = 'badge warn';
+      badge.textContent = '选择器被关闭，未回传文件';
+      log('要点：如果选择器弹出来了却没结果，去原生侧看 onReceiveValue 是否传了 new Uri[0] 或 null', 'e');
+    }
+  });
   input.addEventListener('change', function(e){
     var files = input.files;
     log('触发 change，文件数 = ' + (files ? files.length : 0), 's');
@@ -346,6 +373,10 @@ btnCam.addEventListener('click', function(){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     log('getUserMedia 不可用（需 https 或 localhost 安全上下文）', 'e');
     return;
+  }
+  if (location.protocol === 'file:') {
+    log('当前为 file://，getUserMedia 100% 报 NotAllowedError，这不是代码或权限没给的问题', 'e');
+    log('换 https 在线链接或 http://localhost 再测这条路径', 'e');
   }
   btnCam.disabled = true;
   navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false})
