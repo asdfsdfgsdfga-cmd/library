@@ -12,10 +12,11 @@
 
 	<style>
   html { background: #0d0a13; }
-  body.header_top { padding-top: calc(54px + env(safe-area-inset-top, 0px)) !important; }
+  body.header_top { margin: 0; padding-top: calc(52px + env(safe-area-inset-top, 0px)); color: #fff; }
+  .about-copy { padding: 20px; }
   #return-home {
     position: fixed; top: calc(8px + env(safe-area-inset-top, 0px));
-    left: calc(12px + env(safe-area-inset-right, 0px));
+    left: calc(12px + env(safe-area-inset-left, 0px));
     z-index: 100; display: inline-flex; align-items: center; gap: 6px;
     min-height: 44px; padding: 0 15px 0 11px; border: 1px solid #78549c;
     border-radius: 24px; background: #2b1a40; color: #faf5ff;
@@ -28,8 +29,10 @@
     background: #2b1a40; border-radius: 12px; padding: 14px; font: 14px system-ui; }
 </style>
 </head>
-	<body class="header_top" style="color:#fff; padding-top:50px; padding-left:20px; padding-right:20px">
+	<body class="header_top">
+	<main class="about-copy">
 		CoinAOZX FS Whether you hold stocks, cryptocurrencies, tokens, or other assets, this tool allows you to quickly calculate your average cost basis. Based on your target returns and risk tolerance, it automatically generates take-profit and stop-loss levels, providing decision support by analyzing potential returns and risks. With a clean interface and intuitive operation, it is easy to use—even for beginners. This is a practical utility designed specifically for investors to calculate average position costs and determine profit-taking or stop-loss price points. Please feel free to contact us (or our technical support team) at: coinaozxfs_app@gmail.com
+	</main>
 	<button id="return-home" type="button" aria-label="Back to home">
   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
        stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
