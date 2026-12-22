@@ -10,8 +10,74 @@
 	<title>CoinAOZX FS About</title>
 	<link rel="shortcut icon" href="../static/picture/favicon.ico" type="x-icon">
 
-	</head>
-	<body class="header_top" style="color:#fff; padding-top:50px">
+	<style>
+  html { background: #0d0a13; }
+  body.header_top { padding-top: calc(54px + env(safe-area-inset-top, 0px)) !important; }
+  #return-home {
+    position: fixed; top: calc(8px + env(safe-area-inset-top, 0px));
+    left: calc(12px + env(safe-area-inset-right, 0px));
+    z-index: 100; display: inline-flex; align-items: center; gap: 6px;
+    min-height: 44px; padding: 0 15px 0 11px; border: 1px solid #78549c;
+    border-radius: 24px; background: #2b1a40; color: #faf5ff;
+    font: 600 15px/1.2 system-ui, sans-serif; cursor: pointer;
+    touch-action: manipulation;
+  }
+  #return-home:focus-visible { outline: 3px solid #d8b4fe; }
+  #return-home:active { background: #533377; }
+  #home-status { position: fixed; bottom: 12px; left: 12px; right: 12px;
+    background: #2b1a40; border-radius: 12px; padding: 14px; font: 14px system-ui; }
+</style>
+</head>
+	<body class="header_top" style="color:#fff; padding:50px 20px 20px 20px">
 		CoinAOZX FS Whether you hold stocks, cryptocurrencies, tokens, or other assets, this tool allows you to quickly calculate your average cost basis. Based on your target returns and risk tolerance, it automatically generates take-profit and stop-loss levels, providing decision support by analyzing potential returns and risks. With a clean interface and intuitive operation, it is easy to use—even for beginners. This is a practical utility designed specifically for investors to calculate average position costs and determine profit-taking or stop-loss price points. Please feel free to contact us (or our technical support team) at: palsemaslee@gmail.com
-	</body>
+	<button id="return-home" type="button" aria-label="Back to home">
+  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+    <path d="M20 12H4m7-7-7 7 7 7"/>
+  </svg>
+  <span>Back</span>
+</button>
+<div id="home-status" role="status" hidden></div>
+<script>
+(() => {
+  const button = document.getElementById('return-home');
+  const status = document.getElementById('home-status');
+  const ja = navigator.language.startsWith('ja');
+  if (ja) {
+    button.querySelector('span').textContent = '戻る';
+    button.setAttribute('aria-label', 'ホームに戻る');
+  }
+  let pending = false;
+  button.addEventListener('click', () => {
+    if (pending) return;
+    pending = true;
+    status.hidden = true;
+    const message = 'coinaozx:home';
+    const channel = window.CoinAOZXHome || window.webkit?.messageHandlers?.CoinAOZXHome;
+    const embedded = window.parent !== window;
+    const unavailable = () => {
+      pending = false;
+      status.textContent = ja ? 'アプリの戻る操作をご利用ください。' :
+        'Use the app’s Back control or system back gesture to return.';
+      status.hidden = false;
+    };
+    try {
+      if (channel && typeof channel.postMessage === 'function') {
+        channel.postMessage(message);
+      } else if (embedded) {
+        window.parent.postMessage(message, '*');
+      } else if (window.location.protocol.startsWith('http') &&
+                 document.referrer && new URL(document.referrer).origin === location.origin &&
+                 history.length > 1) {
+        history.back();
+      } else {
+        unavailable();
+        return;
+      }
+      setTimeout(unavailable, 1800);
+    } catch (_) { unavailable(); }
+  });
+})();
+</script>
+</body>
 </html>
